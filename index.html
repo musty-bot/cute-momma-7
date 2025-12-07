@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberLink Vault - 3D Cybersecurity Repository</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Courier New', monospace;
+        }
+        
+        body {
+            background: #0a0e17;
+            color: #00ff9d;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-size: 16px; /* MEDIUM FONT SIZE */
+        }
+        
+        /* Cyber Glow Effects */
+        .cyber-glow {
+            text-shadow: 0 0 10px #00ff9d, 0 0 20px #00ff9d, 0 0 30px #00ff9d;
+        }
+        
+        .cyber-border {
+            border: 1px solid #00ff9d;
+            box-shadow: 0 0 15px rgba(0, 255, 157, 0.5);
+        }
+        
+        /* Header */
+        .header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 14, 23, 0.9);
+            backdrop-filter: blur(10px);
+            position: relative;
+            border-bottom: 1px solid #00ff9d;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00ff9d, transparent);
+        }
+        
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            color: #00ff9d;
+        }
+        
+        .logo span {
+            color: #0088ff;
+        }
+        
+        /* Main Container */
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        
+        /* 3D View */
+        #view3d {
+            flex: 3;
+            position: relative;
+            background: #050810;
+        }
+        
+        #scene-container {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Links Panel */
+        .links-panel {
+            flex: 1;
+            background: rgba(5, 8, 16, 0.8);
+            padding: 20px;
+            overflow-y: auto;
+            max-width: 400px;
+            border-left: 1px solid #0088ff;
+        }
+        
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #0088ff;
+        }
+        
+        /* Link Items */
+        .link-item {
+            background: rgba(0, 40, 80, 0.3);
+            border: 1px solid rgba(0, 136, 255, 0.5);
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .link-item:hover {
+            background: rgba(0, 40, 80, 0.6);
+            transform: translateX(5px);
+            box-shadow: 0 0 15px rgba(0, 136, 255, 0.5);
+        }
+        
+        .link-title {
+            font-size: 1.2rem;
+            color: #00ff9d;
+            margin-bottom: 8px;
+        }
+        
+        .link-desc {
+            font-size: 1rem; /* MEDIUM FONT SIZE */
+            color: #8af1ff;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        
+        .link-category {
+            display: inline-block;
+            background: rgba(0, 255, 157, 0.1);
+            color: #00ff9d;
+            padding: 3px 10px;
+            border-radius: 3px;
+            font-size: 0.9rem;
+            border: 1px solid #00ff9d;
+        }
+        
+        /* Password Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: #0a0e17;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid #00ff9d;
+            box-shadow: 0 0 30px rgba(0, 255, 157, 0.3);
+        }
+        
+        .modal-title {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ff9d;
+            font-size: 1rem; /* MEDIUM FONT SIZE */
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 20, 40, 0.7);
+            border: 1px solid #0088ff;
+            color: #00ff9d;
+            border-radius: 5px;
+            font-size: 1rem; /* MEDIUM FONT SIZE */
+        }
+        
+        .form-input:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 136, 255, 0.5);
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 12px 25px;
+            background: linear-gradient(45deg, #0088ff, #00ff9d);
+            border: none;
+            color: #0a0e17;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem; /* MEDIUM FONT SIZE */
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 157, 0.4);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid #0088ff;
+            color: #0088ff;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(0, 136, 255, 0.1);
+        }
+        
+        /* Add Link Button */
+        .add-link-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #0088ff, #00ff9d);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #0a0e17;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 0 20px rgba(0, 255, 157, 0.5);
+            transition: all 0.3s;
+        }
+        
+        .add-link-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Stats */
+        .stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 1rem; /* MEDIUM FONT SIZE */
+            color: #8af1ff;
+            z-index: 10;
+        }
+        
+        /* Instructions */
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 1rem; /* MEDIUM FONT SIZE */
+            color: #8af1ff;
+            z-index: 10;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .links-panel {
+                max-width: 100%;
+                max-height: 40vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo cyber-glow">CYBER<span>LINK</span> VAULT</div>
+        <div class="stats" id="stats">Links: 0</div>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="container">
+        <!-- 3D View -->
+        <div id="view3d">
+            <div id="scene-container"></div>
+            <div class="instructions">Drag to rotate • Scroll to zoom • Click nodes to visit links</div>
+        </div>
+        
+        <!-- Links Panel -->
+        <div class="links-panel">
+            <div class="panel-title cyber-glow">SECURITY LINKS</div>
+            <div id="links-list">
+                <!-- Links will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Link Button -->
+    <div class="add-link-btn" id="addLinkBtn">+</div>
+    
+    <!-- Password Modal -->
+    <div class="modal" id="passwordModal">
+        <div class="modal-content">
+            <h2 class="modal-title cyber-glow">ACCESS CODE REQUIRED</h2>
+            <div class="form-group">
+                <label class="form-label">Enter Security Passcode</label>
+                <input type="password" id="passwordInput" class="form-input" placeholder="••••••••">
+                <div id="passwordError" style="color: #ff5555; margin-top: 10px; display: none;">Incorrect passcode</div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" id="submitPassword">VERIFY</button>
+                <button class="btn btn-secondary" id="cancelPassword">CANCEL</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Link Modal -->
+    <div class="modal" id="addLinkModal">
+        <div class="modal-content">
+            <h2 class="modal-title cyber-glow">ADD SECURITY LINK</h2>
+            <div class="form-group">
+                <label class="form-label">Link Title</label>
+                <input type="text" id="linkTitle" class="form-input" placeholder="e.g., Zero-Day Vulnerability Report">
+            </div>
+            <div class="form-group">
+                <label class="form-label">URL</label>
+                <input type="url" id="linkUrl" class="form-input" placeholder="https://example.com/security-report">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="linkDesc" class="form-input" rows="3" placeholder="Brief description of what this link contains..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select id="linkCategory" class="form-input">
+                    <option value="Vulnerability">Vulnerability</option>
+                    <option value="Tool">Security Tool</option>
+                    <option value="News">Security News</option>
+                    <option value="Tutorial">Tutorial</option>
+                    <option value="Research">Research</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" id="submitLink">ADD LINK</button>
+                <button class="btn btn-secondary" id="cancelLink">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const PASSWORD = "cyber2024"; // Change this to your preferred password
+        const STORAGE_KEY = "cyberlinks_data";
+        
+        // State
+        let links = [];
+        let scene, camera, renderer, controls;
+        let linkNodes = [];
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLinks();
+            init3DScene();
+            setupEventListeners();
+            updateUI();
+        });
+        
+        // Load links from localStorage
+        function loadLinks() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    // Simple "encryption" - just base64 encoding for basic obfuscation
+                    const decoded = atob(saved);
+                    links = JSON.parse(decoded);
+                } catch (e) {
+                    console.error("Failed to load links:", e);
+                    links = [];
+                }
+            }
+            
+            // Add some example links if empty
+            if (links.length === 0) {
+                links = [
+                    {
+                        id: 1,
+                        title: "OWASP Top 10 Security Risks",
+                        url: "https://owasp.org/www-project-top-ten/",
+                        desc: "The top 10 most critical web application security risks",
+                        category: "Research"
+                    },
+                    {
+                        id: 2,
+                        title: "Kali Linux Tools",
+                        url: "https://www.kali.org/tools/",
+                        desc: "Comprehensive list of penetration testing tools",
+                        category: "Tool"
+                    },
+                    {
+                        id: 3,
+                        title: "CISA Cybersecurity Alerts",
+                        url: "https://www.cisa.gov/uscert/ncas/alerts",
+                        desc: "Latest cybersecurity alerts from CISA",
+                        category: "News"
+                    }
+                ];
+                saveLinks();
+            }
+        }
+        
+        // Save links to localStorage
+        function saveLinks() {
+            // Simple "encryption" - just base64 encoding for basic obfuscation
+            const encoded = btoa(JSON.stringify(links));
+            localStorage.setItem(STORAGE_KEY, encoded);
+        }
+        
+        // Initialize 3D scene - FIXED VERSION
+        function init3DScene() {
+            const container = document.getElementById('scene-container');
+            if (!container) {
+                console.error("Scene container not found!");
+                return;
+            }
+            
+            // Scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x050810, 10, 50);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 25;
+            camera.position.y = 10;
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setClearColor(0x050810, 1);
+            container.appendChild(renderer.domElement);
+            
+            // Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // Lighting - IMPROVED
+            const ambientLight = new THREE.AmbientLight(0x00aaff, 0.4);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0x00ff9d, 0.8);
+            directionalLight.position.set(10, 20, 5);
+            scene.add(directionalLight);
+            
+            // Add point lights for better visibility
+            const pointLight1 = new THREE.PointLight(0x0088ff, 0.6, 50);
+            pointLight1.position.set(15, 10, 10);
+            scene.add(pointLight1);
+            
+            const pointLight2 = new THREE.PointLight(0x00ff9d, 0.4, 50);
+            pointLight2.position.set(-10, 5, -15);
+            scene.add(pointLight2);
+            
+            // Create network of nodes - FIXED
+            createLinkNodes();
+            
+            // Start animation
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        // Create 3D nodes for links - FIXED VERSION
+        function createLinkNodes() {
+            // Clear existing nodes
+            linkNodes.forEach(node => scene.remove(node));
+            linkNodes = [];
+            
+            if (links.length === 0) return;
+            
+            // Create nodes in a circular layout
+            const radius = 15;
+            const angleStep = (Math.PI * 2) / links.length;
+            
+            links.forEach((link, index) => {
+                const angle = angleStep * index;
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+                const y = Math.random() * 8 - 4;
+                
+                // Create node based on category
+                let geometry, color;
+                
+                switch(link.category) {
+                    case 'Vulnerability': 
+                        geometry = new THREE.OctahedronGeometry(1.5);
+                        color = 0xff5555;
+                        break;
+                    case 'Tool':
+                        geometry = new THREE.BoxGeometry(2, 2, 2);
+                        color = 0x00aaff;
+                        break;
+                    case 'News':
+                        geometry = new THREE.CylinderGeometry(1, 1, 2.5, 8);
+                        color = 0xffff55;
+                        break;
+                    case 'Tutorial':
+                        geometry = new THREE.TorusGeometry(1.2, 0.5, 8, 16);
+                        color = 0x55ff55;
+                        break;
+                    case 'Research':
+                        geometry = new THREE.DodecahedronGeometry(1.6);
+                        color = 0xaa55ff;
+                        break;
+                    default:
+                        geometry = new THREE.SphereGeometry(1.3);
+                        color = 0x888888;
+                }
+                
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: color,
+                    emissive: color,
+                    emissiveIntensity: 0.3,
+                    metalness: 0.8,
+                    roughness: 0.2
+                });
+                
+                const node = new THREE.Mesh(geometry, material);
+                node.position.set(x, y, z);
+                
+                // Add pulsing animation
+                node.userData = {
+                    originalScale: 1,
+                    pulseSpeed: 0.5 + Math.random() * 1,
+                    pulseIntensity: 0.15,
+                    linkId: link.id,
+                    originalPosition: new THREE.Vector3(x, y, z),
+                    movementSpeed: 0.01 + Math.random() * 0.02,
+                    movementRadius: 0.5 + Math.random() * 1.5,
+                    angle: Math.random() * Math.PI * 2
+                };
+                
+                scene.add(node);
+                linkNodes.push(node);
+                
+                // Create connection lines
+                if (index > 0) {
+                    const previousNode = linkNodes[index - 1];
+                    createConnectionLine(previousNode.position, node.position);
+                }
+            });
+            
+            // Connect first and last node
+            if (linkNodes.length > 2) {
+                createConnectionLine(linkNodes[0].position, linkNodes[linkNodes.length - 1].position);
+            }
+        }
+        
+        // Create connection lines between nodes
+        function createConnectionLine(startPos, endPos) {
+            const geometry = new THREE.BufferGeometry().setFromPoints([startPos, endPos]);
+            const material = new THREE.LineBasicMaterial({ 
+                color: 0x0088ff,
+                transparent: true,
+                opacity: 0.4
+            });
+            const line = new THREE.Line(geometry, material);
+            scene.add(line);
+            linkNodes.push(line); // Store for cleanup
+        }
+        
+        // Animation loop - FIXED with movement
+        function animate(time) {
+            requestAnimationFrame(animate);
+            
+            // Animate nodes with movement
+            linkNodes.forEach(node => {
+                if (node.userData && node.userData.originalScale) {
+                    // Pulsing effect
+                    const pulse = Math.sin(Date.now() * 0.001 * node.userData.pulseSpeed) * node.userData.pulseIntensity;
+                    node.scale.setScalar(node.userData.originalScale + pulse);
+                    
+                    // Movement around original position
+                    node.userData.angle += node.userData.movementSpeed;
+                    const x = node.userData.originalPosition.x + Math.cos(node.userData.angle) * node.userData.movementRadius;
+                    const z = node.userData.originalPosition.z + Math.sin(node.userData.angle) * node.userData.movementRadius;
+                    const y = node.userData.originalPosition.y + Math.sin(node.userData.angle * 0.7) * node.userData.movementRadius * 0.5;
+                    
+                    node.position.set(x, y, z);
+                    
+                    // Slow rotation
+                    node.rotation.y += 0.005;
+                    node.rotation.x += 0.002;
+                }
+            });
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            const container = document.getElementById('scene-container');
+            if (container && camera && renderer) {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Add link button
+            document.getElementById('addLinkBtn').addEventListener('click', function() {
+                document.getElementById('passwordModal').style.display = 'flex';
+                document.getElementById('passwordInput').focus();
+            });
+            
+            // Password submission
+            document.getElementById('submitPassword').addEventListener('click', checkPassword);
+            document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') checkPassword();
+            });
+            
+            // Cancel password
+            document.getElementById('cancelPassword').addEventListener('click', function() {
+                document.getElementById('passwordModal').style.display = 'none';
+                document.getElementById('passwordInput').value = '';
+                document.getElementById('passwordError').style.display = 'none';
+            });
+            
+            // Submit link
+            document.getElementById('submitLink').addEventListener('click', addNewLink);
+            
+            // Cancel link
+            document.getElementById('cancelLink').addEventListener('click', function() {
+                document.getElementById('addLinkModal').style.display = 'none';
+                resetLinkForm();
+            });
+            
+            // 3D scene click handler
+            renderer.domElement.addEventListener('click', onSceneClick);
+        }
+        
+        // Check password
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            const errorEl = document.getElementById('passwordError');
+            
+            if (input === PASSWORD) {
+                document.getElementById('passwordModal').style.display = 'none';
+                document.getElementById('addLinkModal').style.display = 'flex';
+                document.getElementById('passwordInput').value = '';
+                errorEl.style.display = 'none';
+                document.getElementById('linkTitle').focus();
+            } else {
+                errorEl.style.display = 'block';
+                // Shake animation
+                document.getElementById('passwordInput').style.transform = 'translateX(10px)';
+                setTimeout(() => {
+                    document.getElementById('passwordInput').style.transform = 'translateX(-10px)';
+                    setTimeout(() => {
+                        document.getElementById('passwordInput').style.transform = 'translateX(0)';
+                    }, 50);
+                }, 50);
+            }
+        }
+        
+        // Add new link
+        function addNewLink() {
+            const title = document.getElementById('linkTitle').value.trim();
+            const url = document.getElementById('linkUrl').value.trim();
+            const desc = document.getElementById('linkDesc').value.trim();
+            const category = document.getElementById('linkCategory').value;
+            
+            if (!title || !url) {
+                alert('Please fill in at least title and URL');
+                return;
+            }
+            
+            // Validate URL format
+            try {
+                new URL(url);
+            } catch {
+                alert('Please enter a valid URL (include http:// or https://)');
+                return;
+            }
+            
+            // Create new link
+            const newLink = {
+                id: Date.now(), // Simple unique ID
+                title: title,
+                url: url,
+                desc: desc,
+                category: category
+            };
+            
+            // Add to array
+            links.push(newLink);
+            
+            // Save to localStorage
+            saveLinks();
+            
+            // Update UI
+            updateUI();
+            
+            // Reset form and close modal
+            resetLinkForm();
+            document.getElementById('addLinkModal').style.display = 'none';
+            
+            // Visual feedback
+            const addBtn = document.getElementById('addLinkBtn');
+            addBtn.style.background = 'linear-gradient(45deg, #00ff9d, #0088ff)';
+            setTimeout(() => {
+                addBtn.style.background = 'linear-gradient(45deg, #0088ff, #00ff9d)';
+            }, 500);
+        }
+        
+        // Reset link form
+        function resetLinkForm() {
+            document.getElementById('linkTitle').value = '';
+            document.getElementById('linkUrl').value = '';
+            document.getElementById('linkDesc').value = '';
+            document.getElementById('linkCategory').value = 'Vulnerability';
+        }
+        
+        // Update UI with links
+        function updateUI() {
+            // Update stats
+            document.getElementById('stats').textContent = `Links: ${links.length}`;
+            
+            // Update links list
+            const linksList = document.getElementById('links-list');
+            linksList.innerHTML = '';
+            
+            links.forEach(link => {
+                const linkEl = document.createElement('div');
+                linkEl.className = 'link-item';
+                linkEl.dataset.id = link.id;
+                linkEl.innerHTML = `
+                    <div class="link-title">${link.title}</div>
+                    <div class="link-desc">${link.desc || 'No description'}</div>
+                    <div class="link-category">${link.category}</div>
+                `;
+                
+                // Click to visit link
+                linkEl.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    window.open(link.url, '_blank');
+                    
+                    // Visual feedback
+                    this.style.background = 'rgba(0, 255, 157, 0.2)';
+                    setTimeout(() => {
+                        this.style.background = '';
+                    }, 300);
+                });
+                
+                linksList.appendChild(linkEl);
+            });
+            
+            // Update 3D nodes
+            createLinkNodes();
+        }
+        
+        // Handle 3D scene clicks
+        function onSceneClick(event) {
+            if (!renderer || !renderer.domElement) return;
+            
+            const mouse = new THREE.Vector2();
+            const rect = renderer.domElement.getBoundingClientRect();
+            
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            // Raycasting
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Check for intersections with link nodes (only mesh objects)
+            const meshNodes = linkNodes.filter(node => node.isMesh);
+            const intersects = raycaster.intersectObjects(meshNodes);
+            
+            if (intersects.length > 0) {
+                const clickedNode = intersects[0].object;
+                const linkId = clickedNode.userData.linkId;
+                const link = links.find(l => l.id === linkId);
+                
+                if (link) {
+                    // Open link
+                    window.open(link.url, '_blank');
+                    
+                    // Visual feedback
+                    clickedNode.material.emissive.setHex(0xffffff);
+                    clickedNode.material.emissiveIntensity = 1;
+                    
+                    setTimeout(() => {
+                        clickedNode.material.emissiveIntensity = 0.3;
+                    }, 300);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
